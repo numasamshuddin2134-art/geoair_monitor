@@ -9,6 +9,7 @@ import { SectorDashboard } from "@/components/Panels/SectorDashboard";
 import { AlertFeed, generateAlertsFromProfile } from "@/components/AlertFeed";
 import { CompareView } from "@/components/CompareView";
 import { EnvironmentalProfile } from "@/lib/types/environmental";
+import { useAppStore } from "@/lib/stores/useAppStore";
 import { Loader2 } from "lucide-react";
 
 const GlobeMap = dynamic(
@@ -27,7 +28,7 @@ const GlobeMap = dynamic(
 );
 
 export default function Home() {
-  const [alertsOpen, setAlertsOpen] = useState(false);
+  const { alertsModalOpen, setAlertsModalOpen } = useAppStore();
   const [currentProfile, setCurrentProfile] = useState<EnvironmentalProfile | null>(null);
 
   const activeAlerts = generateAlertsFromProfile(currentProfile);
@@ -36,7 +37,7 @@ export default function Home() {
     <main className="relative w-screen h-screen overflow-hidden bg-[#090d16]">
       {/* Top Navigation Bar with Integrated Search & Alert Bell */}
       <StatusBar
-        onOpenAlerts={() => setAlertsOpen(true)}
+        onOpenAlerts={() => setAlertsModalOpen(true)}
         alertCount={activeAlerts.length}
       />
 
@@ -53,8 +54,8 @@ export default function Home() {
 
       {/* Alerts Feed Drawer / Modal */}
       <AlertFeed
-        isOpen={alertsOpen}
-        onClose={() => setAlertsOpen(false)}
+        isOpen={alertsModalOpen}
+        onClose={() => setAlertsModalOpen(false)}
         profile={currentProfile}
       />
 

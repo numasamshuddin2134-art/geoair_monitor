@@ -3,6 +3,8 @@
 import React, { useState, useEffect } from "react";
 import { useAppStore } from "@/lib/stores/useAppStore";
 import { SavedLocation, RecentQuery } from "@/lib/database/savedLocations";
+import { SATELLITE_BANDS } from "@/lib/providers/satellite";
+import { SatelliteBand } from "@/lib/types/satellite";
 import {
   Wind,
   Flame,
@@ -17,6 +19,7 @@ import {
   Pin,
   Check,
   RefreshCw,
+  Satellite,
 } from "lucide-react";
 
 export const LayerPanel: React.FC = () => {
@@ -25,6 +28,12 @@ export const LayerPanel: React.FC = () => {
     setLeftPanelOpen,
     layers,
     toggleLayer,
+    satelliteBand,
+    setSatelliteBand,
+    satelliteOpacity,
+    setSatelliteOpacity,
+    satelliteDaysAgo,
+    setSatelliteDaysAgo,
     selectedPoint,
     selectedPolygon,
     setSelectedPoint,
@@ -237,6 +246,122 @@ export const LayerPanel: React.FC = () => {
                 {layers.heatmap ? "ON" : "OFF"}
               </span>
             </button>
+
+            {/* Satellite Orbital Imagery Overlay */}
+            <div
+              className={`rounded-lg border transition-colors ${
+                layers.satellite
+                  ? "bg-slate-800/90 border-sky-500/40 text-white"
+                  : "bg-slate-950/40 border-slate-800 text-slate-400 hover:border-slate-700"
+              }`}
+            >
+              <button
+                onClick={() => toggleLayer("satellite")}
+                className="w-full p-2.5 flex items-center justify-between"
+              >
+                <div className="flex items-center gap-2.5">
+                  <Satellite className={`w-4 h-4 ${layers.satellite ? "text-sky-400" : "text-slate-500"}`} />
+                  <div className="text-left">
+                    <div className="font-medium text-white">Orbital Satellite Imagery</div>
+                    <div className="text-[10px] text-slate-400">
+                      {SATELLITE_BANDS[satelliteBand].sensor}
+                    </div>
+                  </div>
+                </div>
+                <span className={`text-[10px] font-semibold px-2 py-0.5 rounded ${layers.satellite ? "bg-sky-500/20 text-sky-300" : "bg-slate-800 text-slate-500"}`}>
+                  {layers.satellite ? "ON" : "OFF"}
+                </span>
+              </button>
+
+              {layers.satellite && (
+                <div className="px-2.5 pb-2.5 pt-1.5 border-t border-slate-700/60 space-y-2.5">
+                  {/* Band Selector */}
+                  <div>
+                    <div className="text-[10px] text-slate-400 mb-1 flex items-center justify-between">
+                      <span>Spectral Band</span>
+                      <span className="font-mono-data text-sky-300">
+                        {SATELLITE_BANDS[satelliteBand].resolution}
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-2 gap-1">
+                      {(Object.keys(SATELLITE_BANDS) as SatelliteBand[]).map((bandKey) => {
+                        const meta = SATELLITE_BANDS[bandKey];
+                        const active = satelliteBand === bandKey;
+                        return (
+                          <button
+                            key={bandKey}
+                            onClick={() => setSatelliteBand(bandKey)}
+                            className={`px-2 py-1 rounded text-[10px] font-medium border text-left truncate transition-colors ${
+                              active
+                                ? "bg-sky-500/20 border-sky-400/60 text-white"
+                                : "bg-slate-900/70 border-slate-800 text-slate-400 hover:text-slate-200"
+                            }`}
+                          >
+                            {meta.shortName}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Pass Window & Opacity */}
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-1">
+                      {[
+                        { label: "Latest", val: 0 },
+                        { label: "-3D", val: 3 },
+                        { label: "-7D", val: 7 },
+                      ].map((opt) => (
+                        <button
+                          key={opt.val}
+                          onClick={() => setSatelliteDaysAgo(opt.val)}
+                          disabled={satelliteBand === "mapbox_hq"}
+                          className={`px-1.5 py-0.5 rounded text-[10px] font-mono-data border transition-colors ${
+                            satelliteDaysAgo === opt.val && satelliteBand !== "mapbox_hq"
+                              ? "bg-slate-700 border-slate-500 text-white"
+                              : "bg-slate-900/60 border-slate-800 text-slate-400 hover:text-slate-200 disabled:opacity-40"
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      ))}
+                    </div>
+
+                    <div className="flex items-center gap-1.5 flex-1 justify-end">
+                      <span className="text-[10px] text-slate-400 font-mono-data">
+                        {Math.round(satelliteOpacity * 100)}%
+                      </span>
+                      <input
+                        type="range"
+                        min={20}
+                        max={100}
+                        value={Math.round(satelliteOpacity * 100)}
+                        onChange={(e) => setSatelliteOpacity(Number(e.target.value) / 100)}
+                        aria-label="Satellite overlay opacity"
+                        className="w-20 accent-sky-400 cursor-pointer"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Optional Legend for AOD / LST */}
+                  {SATELLITE_BANDS[satelliteBand].legend && (
+                    <div className="flex items-center justify-between gap-1 pt-1 border-t border-slate-700/50">
+                      {SATELLITE_BANDS[satelliteBand].legend!.map((stop) => (
+                        <div key={stop.label} className="flex items-center gap-1">
+                          <span
+                            className="w-2 h-2 rounded-sm shrink-0"
+                            style={{ backgroundColor: stop.color }}
+                          />
+                          <span className="text-[9px] text-slate-300 font-mono-data">
+                            {stop.label}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
           </div>
         )}
 

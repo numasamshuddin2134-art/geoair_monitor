@@ -12,6 +12,9 @@ import {
   Compass,
   Scale,
   Grid,
+  Satellite,
+  CalendarClock,
+  Mail,
 } from "lucide-react";
 
 interface CommandItem {
@@ -33,6 +36,9 @@ export const CommandPalette: React.FC = () => {
     clearSelection,
     projection,
     setCompareModalOpen,
+    setAlertsModalOpen,
+    setRightPanelOpen,
+    setActiveSectorTab,
   } = useAppStore();
 
   const [query, setQuery] = useState("");
@@ -148,6 +154,44 @@ export const CommandPalette: React.FC = () => {
       sublabel: "Global particulate density gradient layer",
       icon: <Grid className="w-4 h-4 text-purple-400" />,
       action: () => toggleLayer("heatmap"),
+    },
+    {
+      id: "layer-satellite",
+      category: "Layer",
+      label: "Toggle Orbital Satellite Imagery",
+      sublabel: "NASA GIBS VIIRS / MODIS & high-res optical globe overlay",
+      icon: <Satellite className="w-4 h-4 text-sky-400" />,
+      action: () => toggleLayer("satellite"),
+    },
+    {
+      id: "system-alerts",
+      category: "System",
+      label: "Configure Email & Push Alerts",
+      sublabel: "Add emails, set GPS or custom locations & send via Resend",
+      icon: <Mail className="w-4 h-4 text-sky-400" />,
+      action: () => setAlertsModalOpen(true),
+    },
+    {
+      id: "system-forecast",
+      category: "System",
+      label: "Open 5-Day Pollution Forecast",
+      sublabel: "24h/72h/120h AQI, PM2.5 & meteorological dispersion outlook",
+      icon: <CalendarClock className="w-4 h-4 text-sky-400" />,
+      action: () => {
+        setRightPanelOpen(true);
+        setActiveSectorTab("forecast");
+      },
+    },
+    {
+      id: "system-satellite",
+      category: "System",
+      label: "Open Satellite Imagery Analysis",
+      sublabel: "Spectral band inspection & Gemini Vision orbital brief",
+      icon: <Satellite className="w-4 h-4 text-sky-400" />,
+      action: () => {
+        setRightPanelOpen(true);
+        setActiveSectorTab("satellite");
+      },
     },
     {
       id: "system-compare",

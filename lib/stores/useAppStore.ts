@@ -1,4 +1,14 @@
 import { create } from "zustand";
+import { SatelliteBand } from "../types/satellite";
+
+export type SectorTabId =
+  | "overview"
+  | "forecast"
+  | "satellite"
+  | "pollutants"
+  | "trends"
+  | "weather"
+  | "fires";
 
 export interface GeoLocation {
   id: string;
@@ -43,14 +53,25 @@ interface AppState {
     fires: boolean;
     heatmap: boolean;
     grid: boolean;
+    satellite: boolean;
   };
-  toggleLayer: (layer: "aqi" | "weather" | "fires" | "heatmap" | "grid") => void;
+  toggleLayer: (layer: "aqi" | "weather" | "fires" | "heatmap" | "grid" | "satellite") => void;
+
+  // Satellite Imagery Overlay Controls
+  satelliteBand: SatelliteBand;
+  setSatelliteBand: (band: SatelliteBand) => void;
+  satelliteOpacity: number;
+  setSatelliteOpacity: (opacity: number) => void;
+  satelliteDaysAgo: number;
+  setSatelliteDaysAgo: (days: number) => void;
 
   // Panels & HUD State
   leftPanelOpen: boolean;
   setLeftPanelOpen: (open: boolean | ((prev: boolean) => boolean)) => void;
   rightPanelOpen: boolean;
   setRightPanelOpen: (open: boolean | ((prev: boolean) => boolean)) => void;
+  activeSectorTab: SectorTabId;
+  setActiveSectorTab: (tab: SectorTabId) => void;
   bottomPanelOpen: boolean;
   setBottomPanelOpen: (open: boolean | ((prev: boolean) => boolean)) => void;
   commandPaletteOpen: boolean;
@@ -67,6 +88,8 @@ interface AppState {
   clearComparisonLocations: () => void;
   compareModalOpen: boolean;
   setCompareModalOpen: (open: boolean | ((prev: boolean) => boolean)) => void;
+  alertsModalOpen: boolean;
+  setAlertsModalOpen: (open: boolean | ((prev: boolean) => boolean)) => void;
 }
 
 export const useAppStore = create<AppState>((set) => ({
@@ -106,6 +129,7 @@ export const useAppStore = create<AppState>((set) => ({
     fires: true,
     heatmap: false,
     grid: true,
+    satellite: false,
   },
   toggleLayer: (layer) =>
     set((state) => ({
@@ -114,6 +138,14 @@ export const useAppStore = create<AppState>((set) => ({
         [layer]: !state.layers[layer],
       },
     })),
+
+  // Satellite Imagery Overlay Controls
+  satelliteBand: "true_color",
+  setSatelliteBand: (satelliteBand) => set({ satelliteBand }),
+  satelliteOpacity: 0.78,
+  setSatelliteOpacity: (satelliteOpacity) => set({ satelliteOpacity }),
+  satelliteDaysAgo: 0,
+  setSatelliteDaysAgo: (satelliteDaysAgo) => set({ satelliteDaysAgo }),
 
   // Panels
   leftPanelOpen: true,
@@ -126,6 +158,8 @@ export const useAppStore = create<AppState>((set) => ({
     set((state) => ({
       rightPanelOpen: typeof val === "function" ? val(state.rightPanelOpen) : val,
     })),
+  activeSectorTab: "overview",
+  setActiveSectorTab: (activeSectorTab) => set({ activeSectorTab }),
   bottomPanelOpen: true,
   setBottomPanelOpen: (val) =>
     set((state) => ({
@@ -167,5 +201,10 @@ export const useAppStore = create<AppState>((set) => ({
   setCompareModalOpen: (val) =>
     set((state) => ({
       compareModalOpen: typeof val === "function" ? val(state.compareModalOpen) : val,
+    })),
+  alertsModalOpen: false,
+  setAlertsModalOpen: (val) =>
+    set((state) => ({
+      alertsModalOpen: typeof val === "function" ? val(state.alertsModalOpen) : val,
     })),
 }));

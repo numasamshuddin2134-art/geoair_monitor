@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState, useCallback } from "react";
 import mapboxgl from "mapbox-gl";
 import MapboxDraw from "@mapbox/mapbox-gl-draw";
 import { useAppStore } from "@/lib/stores/useAppStore";
+import { getSatelliteTileUrl, SATELLITE_BANDS } from "@/lib/providers/satellite";
 import {
   Crosshair,
   Pentagon,
@@ -13,6 +14,7 @@ import {
   RotateCcw,
   Activity,
   Flame,
+  Satellite,
 } from "lucide-react";
 
 const MAPBOX_TOKEN =
@@ -33,6 +35,9 @@ export const GlobeMap: React.FC = () => {
     projection,
     layers,
     toggleLayer,
+    satelliteBand,
+    satelliteOpacity,
+    satelliteDaysAgo,
     selectedPoint,
     setSelectedPoint,
     selectedPolygon,
@@ -419,6 +424,92 @@ export const GlobeMap: React.FC = () => {
     }
   }, [layers.fires, selectedPoint]);
 
+  // Sync Satellite Orbital Raster Overlay Layer
+  useEffect(() => {
+    if (!mapRef.current) return;
+    const map = mapRef.current;
+    let cancelled = false;
+
+    const updateSatelliteLayer = async () => {
+      const layerId = "satellite-overlay-layer";
+      const sourceId = "satellite-overlay-source";
+
+      if (!layers.satellite) {
+        if (map.getLayer(layerId)) {
+          map.setLayoutProperty(layerId, "visibility", "none");
+        }
+        return;
+      }
+
+      let dateOrDefault = "default";
+      if (satelliteDaysAgo > 0 && satelliteBand !== "mapbox_hq") {
+        try {
+          const res = await fetch(`/api/satellite/analyze?daysAgo=${satelliteDaysAgo}`);
+          if (res.ok) {
+            const json = await res.json();
+            dateOrDefault = json.dateStr || "default";
+          }
+        } catch {
+          dateOrDefault = "default";
+        }
+      }
+
+      if (cancelled || !mapRef.current) return;
+
+      const tileUrl = getSatelliteTileUrl(satelliteBand, MAPBOX_TOKEN, dateOrDefault);
+      const bandMeta = SATELLITE_BANDS[satelliteBand];
+
+      // Recreate source/layer cleanly when band or date changes
+      if (map.getLayer(layerId)) map.removeLayer(layerId);
+      if (map.getSource(sourceId)) map.removeSource(sourceId);
+
+      map.addSource(sourceId, {
+        type: "raster",
+        tiles: [tileUrl],
+        tileSize: 256,
+        maxzoom: bandMeta.maxZoom,
+      });
+
+      const beforeId = map.getLayer("custom-polygon-fill")
+        ? "custom-polygon-fill"
+        : map.getLayer("aqi-heatmap-layer")
+        ? "aqi-heatmap-layer"
+        : undefined;
+
+      map.addLayer(
+        {
+          id: layerId,
+          type: "raster",
+          source: sourceId,
+          paint: {
+            "raster-opacity": satelliteOpacity,
+            "raster-fade-duration": 300,
+          },
+        },
+        beforeId
+      );
+    };
+
+    if (map.isStyleLoaded()) {
+      updateSatelliteLayer();
+    } else {
+      map.once("style.load", updateSatelliteLayer);
+    }
+
+    return () => {
+      cancelled = true;
+    };
+  }, [layers.satellite, satelliteBand, satelliteDaysAgo]);
+
+  // Smoothly update Satellite Overlay Opacity without reloading tiles
+  useEffect(() => {
+    if (!mapRef.current) return;
+    const map = mapRef.current;
+    if (map.isStyleLoaded() && map.getLayer("satellite-overlay-layer")) {
+      map.setPaintProperty("satellite-overlay-layer", "raster-opacity", satelliteOpacity);
+    }
+  }, [satelliteOpacity]);
+
   // Sync Heatmap Layer
   useEffect(() => {
     if (!mapRef.current) return;
@@ -552,6 +643,20 @@ export const GlobeMap: React.FC = () => {
         >
           <Activity className={`w-3.5 h-3.5 ${layers.heatmap ? "text-amber-400" : "text-slate-400"}`} />
           <span className="hidden sm:inline">Heatmap</span>
+        </button>
+
+        {/* Satellite Orbital Overlay Quick Toggle Pill */}
+        <button
+          onClick={() => toggleLayer("satellite")}
+          title="Toggle Live Satellite Imagery Overlay"
+          className={`px-3 py-1.5 rounded-xl border text-xs font-medium flex items-center gap-1.5 backdrop-blur-xl shadow-2xl transition-colors ${
+            layers.satellite
+              ? "bg-slate-800 text-sky-300 border-sky-500/50 font-semibold"
+              : "bg-slate-900/95 text-slate-300 border-slate-800 hover:bg-slate-800 hover:text-white"
+          }`}
+        >
+          <Satellite className={`w-3.5 h-3.5 ${layers.satellite ? "text-sky-400" : "text-slate-400"}`} />
+          <span className="hidden sm:inline">Satellite</span>
         </button>
 
         {/* Zoom & Camera Controls */}

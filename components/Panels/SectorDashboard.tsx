@@ -7,6 +7,8 @@ import { AQIDial } from "@/components/AQIDial";
 import { WindCompass } from "@/components/WindCompass";
 import { HistoricalChart } from "@/components/Charts/HistoricalChart";
 import { AnalystBriefCard } from "@/components/AnalystBrief";
+import { SatelliteAnalysisTab } from "@/components/SatelliteAnalysisTab";
+import { ForecastPanel } from "@/components/ForecastPanel";
 import {
   Activity,
   AlertTriangle,
@@ -25,6 +27,8 @@ import {
   Pin,
   Check,
   Layers,
+  Satellite,
+  CalendarClock,
 } from "lucide-react";
 
 interface SectorDashboardProps {
@@ -37,6 +41,8 @@ export const SectorDashboard: React.FC<SectorDashboardProps> = ({ onProfileLoade
     selectedPolygon,
     rightPanelOpen,
     setRightPanelOpen,
+    activeSectorTab: activeTab,
+    setActiveSectorTab: setActiveTab,
     comparisonLocations,
     addComparisonLocation,
     removeComparisonLocation,
@@ -46,7 +52,6 @@ export const SectorDashboard: React.FC<SectorDashboardProps> = ({ onProfileLoade
   const [data, setData] = useState<EnvironmentalProfile | null>(null);
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<"overview" | "pollutants" | "trends" | "weather" | "fires">("overview");
   const [isMobileOpen, setIsMobileOpen] = useState<boolean>(true);
   const [savedStatus, setSavedStatus] = useState<"idle" | "saving" | "saved">("idle");
 
@@ -263,6 +268,8 @@ export const SectorDashboard: React.FC<SectorDashboardProps> = ({ onProfileLoade
       <div className="flex items-center px-3 pt-2 border-b border-slate-800 gap-1 bg-slate-950/20 text-xs overflow-x-auto">
         {[
           { id: "overview", label: "Overview", icon: Activity },
+          { id: "forecast", label: "Forecast", icon: CalendarClock },
+          { id: "satellite", label: "Satellite", icon: Satellite },
           { id: "pollutants", label: "Pollutants", icon: Gauge },
           { id: "trends", label: "Trends", icon: LineChart },
           { id: "weather", label: "Weather", icon: Cloud },
@@ -458,6 +465,23 @@ export const SectorDashboard: React.FC<SectorDashboardProps> = ({ onProfileLoade
                 {/* Gemini AI Analyst Brief */}
                 <AnalystBriefCard profile={data} />
               </div>
+            )}
+
+            {/* TAB: POLLUTION FORECAST (24H / 72H / 5-DAY) */}
+            {activeTab === "forecast" && (
+              <ForecastPanel
+                lat={data.location.latitude}
+                lng={data.location.longitude}
+                locationName={data.location.name}
+              />
+            )}
+
+            {/* TAB: SATELLITE IMAGERY ANALYSIS */}
+            {activeTab === "satellite" && (
+              <SatelliteAnalysisTab
+                profile={data}
+                polygon={selectedPolygon}
+              />
             )}
 
             {/* TAB: POLLUTANTS */}
